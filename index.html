@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+6<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -1050,6 +1050,197 @@ if ('serviceWorker' in navigator) {
 
   window.addEventListener('DOMContentLoaded', () => setTimeout(renderVibeBar, 120));
   window.addEventListener('load', () => setTimeout(renderVibeBar, 250));
+})();
+</script>
+<style id="reptrack-vibe-style">
+  :root {
+    --vibe-accent: #8b5cf6;
+    --vibe-accent-2: #06b6d4;
+    --vibe-glow: rgba(139, 92, 246, 0.28);
+  }
+  body[data-vibe="emerald"] {
+    --vibe-accent: #10b981;
+    --vibe-accent-2: #34d399;
+    --vibe-glow: rgba(16, 185, 129, 0.28);
+  }
+  body[data-vibe="ember"] {
+    --vibe-accent: #f97316;
+    --vibe-accent-2: #fbbf24;
+    --vibe-glow: rgba(249, 115, 22, 0.28);
+  }
+  body {
+    background:
+      radial-gradient(circle at 15% 0%, var(--vibe-glow), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.12), transparent 40%),
+      #09090f !important;
+  }
+  #reptrack-vibe-bar {
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: 760px;
+    margin: 12px auto 14px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    color: #f8fafc;
+    font-family: inherit;
+    direction: rtl;
+    text-align: right;
+  }
+  .rv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .rv-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .rv-themes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .rv-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .rv-dot.active {
+    border-color: #ffffff;
+    transform: scale(1.12);
+  }
+  .rv-sub {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .rv-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .rv-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--vibe-accent), var(--vibe-accent-2));
+    transition: width 0.35s ease;
+  }
+  .rv-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .rv-goal-btn {
+    background: rgba(255,255,255,0.08);
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+</style>
+
+<script id="reptrack-vibe-script">
+(function () {
+  const VIBE_KEY = 'reptrack_vibe_theme_v1';
+  const GOAL_KEY = 'reptrack_weekly_goal_v1';
+
+  function applyVibe(theme) {
+    const t = ['violet', 'emerald', 'ember'].includes(theme) ? theme : 'violet';
+    document.body.setAttribute('data-vibe', t);
+    localStorage.setItem(VIBE_KEY, t);
+    document.querySelectorAll('.rv-dot').forEach((el) => {
+      el.classList.toggle('active', el.dataset.vibe === t);
+    });
+  }
+
+  function getWeeklyWorkoutCount() {
+    try {
+      const raw = localStorage.getItem('reptrack_state_v1') || localStorage.getItem('reptrack_data');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed?.workouts) ? parsed.workouts : [];
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 7);
+        const isoCutoff = cutoff.toISOString().slice(0, 10);
+        return list.filter((w) => (w.date || '') >= isoCutoff).length;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function renderVibeBar() {
+    document.getElementById('reptrack-vibe-bar')?.remove();
+    const bar = document.createElement('section');
+    bar.id = 'reptrack-vibe-bar';
+    const goal = Math.max(1, Math.min(14, Number(localStorage.getItem(GOAL_KEY) || 4)));
+    const done = getWeeklyWorkoutCount();
+    const pct = Math.min(100, Math.round((done / goal) * 100));
+    const msg =
+      done === 0
+        ? 'هنوز جلسه‌ای این هفته ثبت نشده؛ اولین قدم همیشه سخت‌ترین و شیرین‌ترینشه!'
+        : done >= goal
+        ? 'دمت گرم! هدف هفتگی‌ات رو زدی و فراتر رفتی!'
+        : `عالی پیش می‌ری؛ ${Math.max(0, goal - done)} جلسه دیگه تا هدف این هفته مونده.`;
+
+    bar.innerHTML = `
+      <div class="rv-top">
+        <span class="rv-title">⚡ هدف هفتگی: ${done} از ${goal} جلسه</span>
+        <div class="rv-themes" title="تغییر رنگ تم">
+          <button type="button" class="rv-dot" data-vibe="violet" style="background:#8b5cf6" aria-label="تم بنفش"></button>
+          <button type="button" class="rv-dot" data-vibe="emerald" style="background:#10b981" aria-label="تم سبز"></button>
+          <button type="button" class="rv-dot" data-vibe="ember" style="background:#f97316" aria-label="تم نارنجی"></button>
+        </div>
+      </div>
+      <div class="rv-sub">${msg}</div>
+      <div class="rv-track"><div class="rv-fill" style="width:${pct}%"></div></div>
+      <div class="rv-actions">
+        <span>پیشرفت هفته: ${pct}%</span>
+        <button type="button" class="rv-goal-btn" id="rvChangeGoalBtn">تغییر هدف</button>
+      </div>
+    `;
+
+    document.body.prepend(bar);
+
+    bar.querySelectorAll('.rv-dot').forEach((btn) => {
+      btn.addEventListener('click', () => applyVibe(btn.dataset.vibe));
+    });
+
+    document.getElementById('rvChangeGoalBtn')?.addEventListener('click', () => {
+      const next = prompt('هدف تعداد جلسات تمرینی در هفته چقدر باشه؟ (مثلاً 3 تا 6)', String(goal));
+      const num = Number(next);
+      if (num >= 1 && num <= 14) {
+        localStorage.setItem(GOAL_KEY, String(Math.round(num)));
+        renderVibeBar();
+      }
+    });
+
+    applyVibe(localStorage.getItem(VIBE_KEY) || 'violet');
+  }
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(renderVibeBar, 150));
+  window.addEventListener('load', () => setTimeout(renderVibeBar, 300));
 })();
 </script>
 
