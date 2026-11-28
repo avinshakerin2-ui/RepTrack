@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0B10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RepTrack — Workout & Progress Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0B0B10;
+      --bg-card: #151320;
+      --bg-card-elevated: #1D1A2B;
+      --bg-input: #100E18;
+      --border-subtle: rgba(139, 92, 246, 0.16);
+      --border-focus: #8B5CF6;
+      --purple-primary: #8B5CF6;
+      --purple-light: #A78BFA;
+      --purple-glow: rgba(139, 92, 246, 0.25);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --danger: #EF4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --nav-height: 74px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html[dir="rtl"] body { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }
+    html[dir="ltr"] body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-height) + 28px);
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+    .app-shell { max-width: 560px; margin: 0 auto; padding: 18px 16px; }
+    .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding: 6px 2px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #8B5CF6 0%, #5B21B6 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px var(--purple-glow); color: #fff;
+    }
+    .brand-title {
+      font-size: 1.25rem; font-weight: 800;
+      background: linear-gradient(90deg, #fff 20%, #A78BFA 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 0.75rem; color: var(--text-secondary); display: block; margin-top: -2px; }
+    .header-action-btn {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      color: var(--purple-light); padding: 8px 14px; border-radius: 12px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; font-family: inherit;
+    }
+    .view-section { display: none; animation: fadeIn 0.22s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 18px; margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .card-title { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 16px; }
+    .stat-label { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+    .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--purple-light); line-height: 1.2; }
+    .stat-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: block; }
+    .pill-group { display: flex; background: var(--bg-input); padding: 4px; border-radius: 12px; border: 1px solid var(--border-subtle); gap: 4px; }
+    .pill-btn {
+      flex: 1; background: transparent; border: none; color: var(--text-secondary);
+      font-family: inherit; font-size: 0.78rem; font-weight: 600; padding: 7px 10px;
+      border-radius: 9px; cursor: pointer;
+    }
+    .pill-btn.active { background: var(--purple-primary); color: #fff; box-shadow: 0 2px 10px var(--purple-glow); }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+      color: #fff; border: none; border-radius: var(--radius-md); padding: 13px 18px;
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 6px 20px var(--purple-glow);
+    }
+    .btn-secondary {
+      background: var(--bg-card-elevated); color: var(--text-primary);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+      padding: 11px 16px; font-family: inherit; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-danger {
+      background: var(--danger-bg); color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-md);
+      padding: 12px 16px; font-family: inherit; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 13px; color: var(--text-primary);
+      font-family: inherit; font-size: 0.92rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-focus); }
+    textarea { resize: vertical; min-height: 72px; }
+    .workout-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 15px; margin-bottom: 12px; }
+    .workout-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .workout-name { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+    .badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: rgba(139, 92, 246, 0.16); color: var(--purple-light); margin-top: 4px; }
+    .workout-date { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+    .workout-metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .metric-chip { background: var(--bg-input); border: 1px solid rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+    .metric-chip strong { color: var(--purple-light); font-weight: 700; }
+    .workout-notes { font-size: 0.8rem; color: var(--text-secondary); background: rgba(255,255,255,0.02); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .workout-actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px; }
+    .icon-btn {
+      background: var(--bg-card-elevated); border: 1px solid var(--border-subtle);
+      color: var(--text-secondary); padding: 6px 12px; border-radius: 8px;
+      font-size: 0.78rem; font-family: inherit; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .filter-bar .search-full { grid-column: span 2; }
+    .bmi-card {
+      background: linear-gradient(135deg, #1A162B 0%, #13111E 100%);
+      border: 1px solid rgba(139, 92, 246, 0.3); border-radius: var(--radius-lg);
+      padding: 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+    }
+    .bmi-number { font-size: 1.9rem; font-weight: 800; color: var(--purple-light); }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .compare-item { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; }
+    .compare-diff { font-size: 0.78rem; font-weight: 700; color: var(--purple-light); margin-top: 4px; }
+    .chart-wrap { position: relative; height: 220px; width: 100%; }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 0.9rem; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height);
+      background: rgba(15, 13, 24, 0.92); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle); display: flex;
+      justify-content: space-around; align-items: center; z-index: 90; padding: 0 6px;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-family: inherit; font-size: 0.72rem; font-weight: 600;
+      cursor: pointer; padding: 6px 10px; border-radius: 12px; flex: 1;
+    }
+    .nav-item.active { color: var(--purple-light); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 5, 10, 0.8);
+      backdrop-filter: blur(6px); display: none; align-items: flex-end;
+      justify-content: center; z-index: 120;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      border-radius: 24px 24px 0 0; padding: 20px 18px 26px;
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .close-btn {
+      background: var(--bg-input); border: 1px solid var(--border-subtle);
+      color: var(--text-secondary); width: 34px; height: 34px; border-radius: 10px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      background: var(--bg-card-elevated); border: 1px solid var(--purple-primary);
+      color: var(--text-primary); padding: 10px 18px; border-radius: 99px;
+      font-size: 0.85rem; font-weight: 600; z-index: 200; transition: transform 0.25s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .setting-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5h11M6.5 17.5h11M4 9v6M20 9v6M2 10.5v3M22 10.5v3M12 6.5v11"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">RepTrack</div>
+          <span class="brand-sub" data-i18n="appSubtitle">پیگیری هوشمند تمرینات</span>
+        </div>
+      </div>
+      <button class="header-action-btn" onclick="openWorkoutModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="quickAdd">ثبت تمرین</span>
+      </button>
+    </header>
+
+    <section id="view-dashboard" class="view-section active">
+      <div class="card" style="padding: 12px;">
+        <div class="pill-group" id="dashPeriodPills">
+          <button class="pill-btn active" data-period="7" data-i18n="period7">۷ روز اخیر</button>
+          <button class="pill-btn" data-period="30" data-i18n="period30">۳۰ روز اخیر</button>
+          <button class="pill-btn" data-period="all" data-i18n="periodAll">کل دوره</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="totalWorkouts">کل تمرین‌های ثبت‌شده</span>
+          <div class="stat-value" id="dashTotalWorkouts">0</div>
+          <span class="stat-meta" id="dashPeriodLabel">۷ روز اخیر</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" data-i18n="totalSessions">تعداد جلسات تمرینی</span>
+          <div class="stat-value" id="dashTotalSessions">0</div>
+          <span class="stat-meta" data-i18n="activeDays">روزهای دارای تمرین</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span data-i18n="lastActivity">آخرین فعالیت ورزشی</span></h2>
+        </div>
+        <div id="lastActivityContainer"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span data-i18n="activityChartTitle">نمودار فعالیت‌های ورزشی</span></h2>
+        </div>
+        <div class="chart-wrap"><canvas id="dashboardChart"></canvas></div>
+      </div>
+      <button class="btn-primary" onclick="openWorkoutModal()">
+        <span data-i18n="addNewWorkoutBtn">ثبت تمرین جدید</span>
+      </button>
+    </section>
+
+    <section id="view-workouts" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="workoutHistory">سوابق و مدیریت تمرینات</h2>
+          <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openWorkoutModal()">+ <span data-i18n="add">افزودن</span></button>
+        </div>
+        <div class="filter-bar">
+          <div class="search-full">
+            <input type="text" id="searchWorkoutInput" data-i18n-placeholder="searchPlaceholder" placeholder="جست‌وجوی نام تمرین..." oninput="renderWorkoutsList()" />
+          </div>
+          <div>
+            <select id="filterTypeSelect" onchange="renderWorkoutsList()">
+              <option value="all" data-i18n="allTypes">همه انواع تمرین</option>
+              <option value="strength" data-i18n="type_strength">قدرتی / بدنسازی</option>
+              <option value="cardio" data-i18n="type_cardio">هوازی</option>
+              <option value="hiit" data-i18n="type_hiit">اینتروال (HIIT)</option>
+              <option value="flexibility" data-i18n="type_flexibility">کششی / یوگا</option>
+              <option value="sport" data-i18n="type_sport">ورزش تخصصی</option>
+            </select>
+          </div>
+          <div>
+            <input type="date" id="filterDateInput" onchange="renderWorkoutsList()" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="icon-btn" onclick="resetWorkoutFilters()" data-i18n="clearFilters">پاک‌کردن فیلترها</button>
+        </div>
+      </div>
+      <div id="workoutsListContainer"></div>
+    </section>
+
+    <section id="view-progress" class="view-section">
+      <div class="card" style="padding: 12px;">
+        <div class="pill-group" id="progRangePills">
+          <button class="pill-btn active" data-range="7" data-i18n="period7">۷ روز</button>
+          <button class="pill-btn" data-range="30" data-i18n="period30">۳۰ روز</button>
+          <button class="pill-btn" data-range="90" data-i18n="period90">۹۰ روز</button>
+          <button class="pill-btn" data-range="all" data-i18n="periodAll">کل</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="periodComparison">مقایسه فعالیت هفتگی و ماهانه</h2></div>
+        <div class="compare-grid">
+          <div class="compare-item">
+            <span class="stat-label" data-i18n="thisWeekVsLast">این هفته / هفته قبل</span>
+            <div class="stat-value" style="font-size:1.3rem;" id="weeklyCompareVal">0 / 0</div>
+            <div class="compare-diff" id="weeklyCompareDiff">—</div>
+          </div>
+          <div class="compare-item">
+            <span class="stat-label" data-i18n="thisMonthVsLast">این ماه / ماه قبل</span>
+            <div class="stat-value" style="font-size:1.3rem;" id="monthlyCompareVal">0 / 0</div>
+            <div class="compare-diff" id="monthlyCompareDiff">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="sessionsTrendChart">روند تعداد جلسات تمرینی</h2></div>
+        <div class="chart-wrap"><canvas id="progressSessionsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="bodyTrendChart">تغییرات وزن و دور بازو</h2></div>
+        <div class="chart-wrap"><canvas id="progressBodyChart"></canvas></div>
+      </div>
+    </section>
+
+    <section id="view-body" class="view-section">
+      <div class="bmi-card">
+        <div>
+          <span class="stat-label" data-i18n="bmiTitle">شاخص توده بدنی (BMI)</span>
+          <span class="stat-meta" data-i18n="bmiDisclaimer">شاخص عددی محاسبه‌شده بر اساس قد و وزن ثبت‌شده</span>
+        </div>
+        <div class="bmi-number" id="currentBmiValue">—</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="logBodyMeasurements">ثبت اندازه‌های بدنی</h2></div>
+        <form id="bodyForm" onsubmit="saveBodyMeasurement(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bodyHeight" data-i18n="heightLabel">قد (سانتی‌متر)</label>
+              <input type="number" step="0.1" min="50" max="260" id="bodyHeight" placeholder="175" />
+            </div>
+            <div class="form-group">
+              <label for="bodyWeight" data-i18n="weightLabel">وزن (کیلوگرم)</label>
+              <input type="number" step="0.1" min="20" max="350" id="bodyWeight" placeholder="72.5" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bodyArm" data-i18n="armLabel">دور بازو (سانتی‌متر)</label>
+              <input type="number" step="0.1" min="10" max="100" id="bodyArm" placeholder="35" />
+            </div>
+            <div class="form-group">
+              <label for="bodyDate" data-i18n="dateLabel">تاریخ ثبت</label>
+              <input type="date" id="bodyDate" required />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" data-i18n="saveMeasurementBtn">ذخیره اندازه‌ها</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="bodyHistoryChart">نمودار تغییرات در طول زمان</h2></div>
+        <div class="chart-wrap"><canvas id="bodyViewChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="measurementHistory">سوابق اندازه‌گیری</h2></div>
+        <div id="bodyHistoryList"></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view-section">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="settingsTitle">تنظیمات اپلیکیشن</h2></div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight: 700; font-size: 0.92rem;" data-i18n="languageLabel">زبان برنامه / Language</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary);" data-i18n="languageDesc">تغییر زبان و جهت نمایش</div>
+          </div>
+          <select id="languageSelect" style="width: 135px;" onchange="changeLanguage(this.value)">
+            <option value="fa">فارسی (RTL)</option>
+            <option value="en">English (LTR)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight: 700; font-size: 0.92rem;" data-i18n="aboutAppTitle">درباره RepTrack</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary);" data-i18n="aboutAppDesc">اپلیکیشن شخصی ثبت تمرین و پیشرفت ورزشی با ذخیره‌سازی محلی</div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span style="font-size: 0.88rem; color: var(--text-secondary);" data-i18n="appVersionLabel">نسخه اپلیکیشن</span>
+          <span class="badge">v1.0.0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title" data-i18n="dataManagement">مدیریت داده‌ها</h2></div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn-secondary" onclick="exportDataJSON()"><span data-i18n="exportBackup">دریافت فایل پشتیبان (JSON)</span></button>
+          <button class="btn-danger" onclick="clearAllDataConfirm()"><span data-i18n="clearAllDataBtn">پاک‌کردن تمام اطلاعات</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="dashboard" onclick="switchTab('dashboard')"><span data-i18n="navHome">خانه</span></button>
+    <button class="nav-item" data-target="workouts" onclick="switchTab('workouts')"><span data-i18n="navWorkouts">تمرین‌ها</span></button>
+    <button class="nav-item" data-target="progress" onclick="switchTab('progress')"><span data-i18n="navProgress">آمار</span></button>
+    <button class="nav-item" data-target="body" onclick="switchTab('body')"><span data-i18n="navBody">بدن</span></button>
+    <button class="nav-item" data-target="settings" onclick="switchTab('settings')"><span data-i18n="navSettings">تنظیمات</span></button>
+  </nav>
+
+  <div id="workoutModal" class="modal-backdrop" onclick="if(event.target===this) closeWorkoutModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="card-title" id="workoutModalTitle" data-i18n="addNewWorkoutBtn">ثبت تمرین جدید</h3>
+        <button class="close-btn" onclick="closeWorkoutModal()">✕</button>
+      </div>
+      <form id="workoutForm" onsubmit="saveWorkout(event)">
+        <input type="hidden" id="editWorkoutId" />
+        <div class="form-group">
+          <label for="wName" data-i18n="workoutNameLabel">نام تمرین *</label>
+          <input type="text" id="wName" required placeholder="مثلاً: پرس سینه هالتر" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="wType" data-i18n="workoutTypeLabel">نوع تمرین *</label>
+            <select id="wType" required>
+              <option value="strength" data-i18n="type_strength">قدرتی / بدنسازی</option>
+              <option value="cardio" data-i18n="type_cardio">هوازی</option>
+              <option value="hiit" data-i18n="type_hiit">اینتروال (HIIT)</option>
+              <option value="flexibility" data-i18n="type_flexibility">کششی / یوگا</option>
+              <option value="sport" data-i18n="type_sport">ورزش تخصصی</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="wDate" data-i18n="dateLabel">تاریخ انجام *</label>
+            <input type="date" id="wDate" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="wSets" data-i18n="setsLabel">تعداد ست‌ها *</label>
+            <input type="number" id="wSets" min="1" max="100" required placeholder="4" />
+          </div>
+          <div class="form-group">
+            <label for="wReps" data-i18n="repsLabel">تعداد تکرارها *</label>
+            <input type="number" id="wReps" min="1" max="1000" required placeholder="12" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="wWeight" data-i18n="weightOptLabel">وزن (کیلوگرم - اختیاری)</label>
+            <input type="number" step="0.5" min="0" id="wWeight" placeholder="40" />
+          </div>
+          <div class="form-group">
+            <label for="wDuration" data-i18n="durationOptLabel">مدت‌زمان (دقیقه - اختیاری)</label>
+            <input type="number" min="1" id="wDuration" placeholder="15" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="wNotes" data-i18n="notesOptLabel">توضیحات اختیاری</label>
+          <textarea id="wNotes" placeholder="یادداشت کوتاه درباره تمرین..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary" id="saveWorkoutSubmitBtn" data-i18n="saveWorkoutBtn">ذخیره تمرین</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      fa: {
+        appSubtitle: "پیگیری هوشمند تمرینات", quickAdd: "ثبت تمرین", period7: "۷ روز اخیر", period30: "۳۰ روز اخیر",
+        period90: "۹۰ روز", periodAll: "کل دوره", totalWorkouts: "کل تمرین‌های ثبت‌شده", totalSessions: "تعداد جلسات تمرینی",
+        activeDays: "روزهای دارای تمرین", lastActivity: "آخرین فعالیت ورزشی", activityChartTitle: "نمودار فعالیت‌های ورزشی",
+        addNewWorkoutBtn: "ثبت تمرین جدید", editWorkoutTitle: "ویرایش تمرین", workoutHistory: "سوابق و مدیریت تمرینات",
+        add: "افزودن", searchPlaceholder: "جست‌وجوی نام تمرین...", allTypes: "همه انواع تمرین", type_strength: "قدرتی / بدنسازی",
+        type_cardio: "هوازی", type_hiit: "اینتروال (HIIT)", type_flexibility: "کششی / یوگا", type_sport: "ورزش تخصصی",
+        clearFilters: "پاک‌کردن فیلترها", periodComparison: "مقایسه فعالیت هفتگی و ماهانه", thisWeekVsLast: "این هفته / هفته قبل",
+        thisMonthVsLast: "این ماه / ماه قبل", sessionsTrendChart: "روند تعداد جلسات تمرینی", bodyTrendChart: "تغییرات وزن و دور بازو",
+        bmiTitle: "شاخص توده بدنی (BMI)", bmiDisclaimer: "شاخص عددی محاسبه‌شده بر اساس قد و وزن ثبت‌شده",
+        logBodyMeasurements: "ثبت اندازه‌های بدنی", heightLabel: "قد (سانتی‌متر)", weightLabel: "وزن (کیلوگرم)",
+        armLabel: "دور بازو (سانتی‌متر)", dateLabel: "تاریخ", saveMeasurementBtn: "ذخیره اندازه‌ها",
+        bodyHistoryChart: "نمودار تغییرات در طول زمان", measurementHistory: "سوابق اندازه‌گیری", settingsTitle: "تنظیمات اپلیکیشن",
+        languageLabel: "زبان برنامه / Language", languageDesc: "تغییر زبان و جهت نمایش", aboutAppTitle: "درباره RepTrack",
+        aboutAppDesc: "اپلیکیشن شخصی ثبت تمرین و پیشرفت ورزشی با ذخیره‌سازی محلی", appVersionLabel: "نسخه اپلیکیشن",
+        dataManagement: "مدیریت داده‌ها", exportBackup: "دریافت فایل پشتیبان (JSON)", clearAllDataBtn: "پاک‌کردن تمام اطلاعات",
+        navHome: "خانه", navWorkouts: "تمرین‌ها", navProgress: "آمار", navBody: "بدن", navSettings: "تنظیمات",
+        workoutNameLabel: "نام تمرین *", workoutTypeLabel: "نوع تمرین *", setsLabel: "تعداد ست‌ها *", repsLabel: "تعداد تکرارها *",
+        weightOptLabel: "وزن (کیلوگرم - اختیاری)", durationOptLabel: "مدت‌زمان (دقیقه - اختیاری)", notesOptLabel: "توضیحات اختیاری",
+        saveWorkoutBtn: "ذخیره تمرین", setsUnit: "ست", repsUnit: "تکرار", kgUnit: "ک‌گ", minUnit: "دقیقه", cmUnit: "س‌م",
+        edit: "ویرایش", delete: "حذف", noWorkoutsYet: "هنوز تمرینی ثبت نشده است.", noMatchingWorkouts: "تمرینی با این فیلترها پیدا نشد.",
+        noBodyRecords: "هنوز اطلاعات بدنی ثبت نشده است.", toastSaved: "ذخیره شد", toastUpdated: "ویرایش شد",
+        toastDeleted: "حذف شد", toastCleared: "تمام اطلاعات پاک شدند", confirmDeleteWorkout: "این تمرین حذف شود؟",
+        confirmDeleteBody: "این رکورد حذف شود؟", confirmClearAll: "تمام اطلاعات برای همیشه پاک شوند؟",
+        enterAtLeastOneBody: "حداقل یکی از مقادیر قد، وزن یا دور بازو را وارد کنید.", chartWorkoutsLabel: "تعداد تمرین",
+        chartWeightLabel: "وزن (kg)", chartArmLabel: "دور بازو (cm)", sessionsLabel: "جلسه"
+      },
+      en: {
+        appSubtitle: "Personal Workout Tracker", quickAdd: "Log Workout", period7: "Last 7 Days", period30: "Last 30 Days",
+        period90: "90 Days", periodAll: "All Time", totalWorkouts: "Total Logged Exercises", totalSessions: "Workout Sessions",
+        activeDays: "Active Training Days", lastActivity: "Latest Workout Activity", activityChartTitle: "Workout Activity Chart",
+        addNewWorkoutBtn: "Log New Workout", editWorkoutTitle: "Edit Workout", workoutHistory: "Workout History",
+        add: "Add", searchPlaceholder: "Search exercise name...", allTypes: "All Workout Types", type_strength: "Strength",
+        type_cardio: "Cardio", type_hiit: "HIIT", type_flexibility: "Flexibility", type_sport: "Sports",
+        clearFilters: "Clear Filters", periodComparison: "Weekly & Monthly Comparison", thisWeekVsLast: "This Week / Last Week",
+        thisMonthVsLast: "This Month / Last Month", sessionsTrendChart: "Sessions Trend", bodyTrendChart: "Weight & Arm Trend",
+        bmiTitle: "Body Mass Index (BMI)", bmiDisclaimer: "Informational value calculated from logged height & weight",
+        logBodyMeasurements: "Log Body Measurements", heightLabel: "Height (cm)", weightLabel: "Weight (kg)",
+        armLabel: "Arm Circumference (cm)", dateLabel: "Date", saveMeasurementBtn: "Save Measurements",
+        bodyHistoryChart: "Measurements Over Time", measurementHistory: "Measurement History", settingsTitle: "App Settings",
+        languageLabel: "Language", languageDesc: "Switch display language & layout direction", aboutAppTitle: "About RepTrack",
+        aboutAppDesc: "Offline-ready personal workout & body progress tracker", appVersionLabel: "App Version",
+        dataManagement: "Data Management", exportBackup: "Export Backup (JSON)", clearAllDataBtn: "Clear All Data",
+        navHome: "Home", navWorkouts: "Workouts", navProgress: "Progress", navBody: "Body", navSettings: "Settings",
+        workoutNameLabel: "Exercise Name *", workoutTypeLabel: "Workout Type *", setsLabel: "Sets *", repsLabel: "Reps *",
+        weightOptLabel: "Weight (kg - optional)", durationOptLabel: "Duration (min - optional)", notesOptLabel: "Optional Notes",
+        saveWorkoutBtn: "Save Workout", setsUnit: "sets", repsUnit: "reps", kgUnit: "kg", minUnit: "min", cmUnit: "cm",
+        edit: "Edit", delete: "Delete", noWorkoutsYet: "No workouts logged yet.", noMatchingWorkouts: "No matching workouts.",
+        noBodyRecords: "No body measurements logged yet.", toastSaved: "Saved", toastUpdated: "Updated",
+        toastDeleted: "Deleted", toastCleared: "All data cleared", confirmDeleteWorkout: "Delete this workout?",
+        confirmDeleteBody: "Delete this entry?", confirmClearAll: "Permanently delete all data?",
+        enterAtLeastOneBody: "Enter at least one measurement.", chartWorkoutsLabel: "Exercises",
+        chartWeightLabel: "Weight (kg)", chartArmLabel: "Arm (cm)", sessionsLabel: "sessions"
+      }
+    };
+
+    const STORAGE_KEYS = { WORKOUTS: 'reptrack_workouts_v1', BODY: 'reptrack_body_v1', LANG: 'reptrack_lang_v1' };
+    let state = {
+      workouts: JSON.parse(localStorage.getItem(STORAGE_KEYS.WORKOUTS) || '[]'),
+      bodyRecords: JSON.parse(localStorage.getItem(STORAGE_KEYS.BODY) || '[]'),
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || 'fa',
+      dashPeriod: '7',
+      progRange: '7'
+    };
+    let charts = { dashboard: null, progSessions: null, progBody: null, bodyView: null };
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(state.workouts));
+      localStorage.setItem(STORAGE_KEYS.BODY, JSON.stringify(state.bodyRecords));
+      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+    }
+    function t(key) { return i18n[state.lang][key] || key; }
+    function getTodayISO() {
+      const now = new Date();
+      const local = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
+      return local.toISOString().split('T')[0];
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+    function applyLanguage() {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+      document.getElementById('languageSelect').value = state.lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+      refreshAllViews();
+    }
+    function changeLanguage(newLang) { state.lang = newLang; persistState(); applyLanguage(); }
+    function switchTab(tabName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(`view-${tabName}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.target === tabName));
+      refreshAllViews();
+    }
+    function openWorkoutModal(workoutId = null) {
+      const modal = document.getElementById('workoutModal');
+      document.getElementById('workoutForm').reset();
+      if (workoutId) {
+        const w = state.workouts.find(item => item.id === workoutId);
+        if (!w) return;
+        document.getElementById('workoutModalTitle').textContent = t('editWorkoutTitle');
+        document.getElementById('editWorkoutId').value = w.id;
+        document.getElementById('wName').value = w.name;
+        document.getElementById('wType').value = w.type;
+        document.getElementById('wDate').value = w.date;
+        document.getElementById('wSets').value = w.sets;
+        document.getElementById('wReps').value = w.reps;
+        document.getElementById('wWeight').value = w.weight || '';
+        document.getElementById('wDuration').value = w.duration || '';
+        document.getElementById('wNotes').value = w.notes || '';
+      } else {
+        document.getElementById('workoutModalTitle').textContent = t('addNewWorkoutBtn');
+        document.getElementById('editWorkoutId').value = '';
+        document.getElementById('wDate').value = getTodayISO();
+      }
+      modal.classList.add('open');
+    }
+    function closeWorkoutModal() { document.getElementById('workoutModal').classList.remove('open'); }
+    function saveWorkout(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editWorkoutId').value;
+      const workoutObj = {
+        id: editId || 'w_' + Date.now(),
+        name: document.getElementById('wName').value.trim(),
+        type: document.getElementById('wType').value,
+        date: document.getElementById('wDate').value,
+        sets: parseInt(document.getElementById('wSets').value, 10),
+        reps: parseInt(document.getElementById('wReps').value, 10),
+        weight: document.getElementById('wWeight').value ? parseFloat(document.getElementById('wWeight').value) : null,
+        duration: document.getElementById('wDuration').value ? parseInt(document.getElementById('wDuration').value, 10) : null,
+        notes: document.getElementById('wNotes').value.trim(),
+        updatedAt: Date.now()
+      };
+      if (editId) {
+        const idx = state.workouts.findIndex(w => w.id === editId);
+        if (idx !== -1) state.workouts[idx] = workoutObj;
+        showToast(t('toastUpdated'));
+      } else {
+        state.workouts.unshift(workoutObj);
+        showToast(t('toastSaved'));
+      }
+      state.workouts.sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt);
+      persistState();
+      closeWorkoutModal();
+      refreshAllViews();
+    }
+    function deleteWorkout(id) {
+      if (!confirm(t('confirmDeleteWorkout'))) return;
+      state.workouts = state.workouts.filter(w => w.id !== id);
+      persistState();
+      showToast(t('toastDeleted'));
+      refreshAllViews();
+    }
+    function resetWorkoutFilters() {
+      document.getElementById('searchWorkoutInput').value = '';
+      document.getElementById('filterTypeSelect').value = 'all';
+      document.getElementById('filterDateInput').value = '';
+      renderWorkoutsList();
+    }
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function renderWorkoutCardHTML(w, includeActions = true) {
+      const weightChip = w.weight ? `<span class="metric-chip"><strong>${w.weight}</strong> ${t('kgUnit')}</span>` : '';
+      const durChip = w.duration ? `<span class="metric-chip"><strong>${w.duration}</strong> ${t('minUnit')}</span>` : '';
+      const notesHTML = w.notes ? `<div class="workout-notes">${escapeHTML(w.notes)}</div>` : '';
+      const actionsHTML = includeActions ? `
+        <div class="workout-actions">
+          <button class="icon-btn edit" onclick="openWorkoutModal('${w.id}')">✏️ ${t('edit')}</button>
+          <button class="icon-btn delete" onclick="deleteWorkout('${w.id}')">🗑️ ${t('delete')}</button>
+        </div>` : '';
+      return `
+        <div class="workout-item">
+          <div class="workout-top">
+            <div><div class="workout-name">${escapeHTML(w.name)}</div><span class="badge">${t('type_' + w.type)}</span></div>
+            <span class="workout-date">${w.date}</span>
+          </div>
+          <div class="workout-metrics">
+            <span class="metric-chip"><strong>${w.sets}</strong> ${t('setsUnit')}</span>
+            <span class="metric-chip"><strong>${w.reps}</strong> ${t('repsUnit')}</span>
+            ${weightChip}${durChip}
+          </div>
+          ${notesHTML}${actionsHTML}
+        </div>`;
+    }
+    function renderWorkoutsList() {
+      const container = document.getElementById('workoutsListContainer');
+      if (state.workouts.length === 0) {
+        container.innerHTML = `<div class="card empty-state">${t('noWorkoutsYet')}</div>`;
+        return;
+      }
+      const query = document.getElementById('searchWorkoutInput').value.trim().toLowerCase();
+      const typeFilter = document.getElementById('filterTypeSelect').value;
+      const dateFilter = document.getElementById('filterDateInput').value;
+      const filtered = state.workouts.filter(w =>
+        w.name.toLowerCase().includes(query) &&
+        (typeFilter === 'all' || w.type === typeFilter) &&
+        (!dateFilter || w.date === dateFilter)
+      );
+      container.innerHTML = filtered.length === 0
+        ? `<div class="card empty-state">${t('noMatchingWorkouts')}</div>`
+        : filtered.map(w => renderWorkoutCardHTML(w, true)).join('');
+    }
+    function saveBodyMeasurement(e) {
+      e.preventDefault();
+      const height = document.getElementById('bodyHeight').value ? parseFloat(document.getElementById('bodyHeight').value) : null;
+      const weight = document.getElementById('bodyWeight').value ? parseFloat(document.getElementById('bodyWeight').value) : null;
+      const arm = document.getElementById('bodyArm').value ? parseFloat(document.getElementById('bodyArm').value) : null;
+      const date = document.getElementById('bodyDate').value || getTodayISO();
+      if (!height && !weight && !arm) { alert(t('enterAtLeastOneBody')); return; }
+      state.bodyRecords.unshift({ id: 'b_' + Date.now(), height, weight, arm, date, createdAt: Date.now() });
+      state.bodyRecords.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+      persistState();
+      document.getElementById('bodyForm').reset();
+      document.getElementById('bodyDate').value = getTodayISO();
+      showToast(t('toastSaved'));
+      refreshAllViews();
+    }
+    function deleteBodyRecord(id) {
+      if (!confirm(t('confirmDeleteBody'))) return;
+      state.bodyRecords = state.bodyRecords.filter(b => b.id !== id);
+      persistState();
+      showToast(t('toastDeleted'));
+      refreshAllViews();
+    }
+    function renderBodySection() {
+      const latestWithHeight = state.bodyRecords.find(r => r.height && r.height > 0);
+      const latestWithWeight = state.bodyRecords.find(r => r.weight && r.weight > 0);
+      const bmiEl = document.getElementById('currentBmiValue');
+      if (latestWithHeight && latestWithWeight) {
+        const hMeters = latestWithHeight.height / 100;
+        bmiEl.textContent = (latestWithWeight.weight / (hMeters * hMeters)).toFixed(1);
+      } else {
+        bmiEl.textContent = '—';
+      }
+      const listEl = document.getElementById('bodyHistoryList');
+      listEl.innerHTML = state.bodyRecords.length === 0
+        ? `<div class="empty-state">${t('noBodyRecords')}</div>`
+        : state.bodyRecords.map(r => `
+          <div class="workout-item" style="margin-bottom:10px; padding:12px;">
+            <div class="workout-top" style="margin-bottom:6px;">
+              <span class="workout-date">${r.date}</span>
+              <button class="icon-btn delete" style="padding:3px 8px;" onclick="deleteBodyRecord('${r.id}')">✕</button>
+            </div>
+            <div class="workout-metrics" style="margin-bottom:0;">
+              ${r.height ? `<span class="metric-chip">${t('heightLabel').split(' ')[0]}: <strong>${r.height}</strong> ${t('cmUnit')}</span>` : ''}
+              ${r.weight ? `<span class="metric-chip">${t('weightLabel').split(' ')[0]}: <strong>${r.weight}</strong> ${t('kgUnit')}</span>` : ''}
+              ${r.arm ? `<span class="metric-chip">${t('armLabel').split(' ')[0]}: <strong>${r.arm}</strong> ${t('cmUnit')}</span>` : ''}
+            </div>
+          </div>`).join('');
+      renderBodyCharts();
+    }
+    function filterByDays(items, daysStr) {
+      if (daysStr === 'all') return items;
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - parseInt(daysStr, 10));
+      const cutoffISO = cutoff.toISOString().split('T')[0];
+      return items.filter(item => item.date >= cutoffISO);
+    }
+    function renderDashboard() {
+      const filtered = filterByDays(state.workouts, state.dashPeriod);
+      document.getElementById('dashTotalWorkouts').textContent = filtered.length;
+      document.getElementById('dashTotalSessions').textContent = new Set(filtered.map(w => w.date)).size;
+      const labelKey = state.dashPeriod === '7' ? 'period7' : state.dashPeriod === '30' ? 'period30' : 'periodAll';
+      document.getElementById('dashPeriodLabel').textContent = t(labelKey);
+      const lastContainer = document.getElementById('lastActivityContainer');
+      lastContainer.innerHTML = state.workouts.length === 0
+        ? `<div class="empty-state" style="padding:16px 0;">${t('noWorkoutsYet')}</div>`
+        : renderWorkoutCardHTML(state.workouts[0], false);
+      const daysCount = state.dashPeriod === '7' ? 7 : 14;
+      const labels = [], counts = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        labels.push(iso.slice(5));
+        counts.push(state.workouts.filter(w => w.date === iso).length);
+      }
+      if (charts.dashboard) charts.dashboard.destroy();
+      charts.dashboard = new Chart(document.getElementById('dashboardChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: t('chartWorkoutsLabel'), data: counts, backgroundColor: '#8B5CF6', borderRadius: 6 }] },
+        options: getChartOptions()
+      });
+    }
+    function renderProgress() {
+      const now = new Date();
+      const offsetISO = (daysAgo) => {
+        const d = new Date(now);
+        d.setDate(d.getDate() - daysAgo);
+        return d.toISOString().split('T')[0];
+      };
+      const d7 = offsetISO(7), d14 = offsetISO(14), d30 = offsetISO(30), d60 = offsetISO(60);
+      const wNow = new Set(state.workouts.filter(w => w.date >= d7).map(w => w.date)).size;
+      const wPrev = new Set(state.workouts.filter(w => w.date >= d14 && w.date < d7).map(w => w.date)).size;
+      const mNow = new Set(state.workouts.filter(w => w.date >= d30).map(w => w.date)).size;
+      const mPrev = new Set(state.workouts.filter(w => w.date >= d60 && w.date < d30).map(w => w.date)).size;
+      document.getElementById('weeklyCompareVal').textContent = `${wNow} / ${wPrev}`;
+      document.getElementById('weeklyCompareDiff').textContent = `${wNow - wPrev >= 0 ? '+' : ''}${wNow - wPrev} ${t('sessionsLabel')}`;
+      document.getElementById('monthlyCompareVal').textContent = `${mNow} / ${mPrev}`;
+      document.getElementById('monthlyCompareDiff').textContent = `${mNow - mPrev >= 0 ? '+' : ''}${mNow - mPrev} ${t('sessionsLabel')}`;
+
+      const filtered = filterByDays(state.workouts, state.progRange);
+      const dateMap = {};
+      filtered.forEach(w => { dateMap[w.date] = (dateMap[w.date] || 0) + 1; });
+      const sortedDates = Object.keys(dateMap).sort();
+      if (charts.progSessions) charts.progSessions.destroy();
+      charts.progSessions = new Chart(document.getElementById('progressSessionsChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: sortedDates.map(d => d.slice(5)),
+          datasets: [{
+            label: t('chartWorkoutsLabel'), data: sortedDates.map(d => dateMap[d]),
+            borderColor: '#A78BFA', backgroundColor: 'rgba(139, 92, 246, 0.18)', fill: true, tension: 0.35, pointRadius: 4
+          }]
+        },
+        options: getChartOptions()
+      });
+      renderBodyCharts();
+    }
+    function renderBodyCharts() {
+      const sorted = [...state.bodyRecords].sort((a, b) => a.date.localeCompare(b.date));
+      const config = {
+        type: 'line',
+        data: {
+          labels: sorted.map(r => r.date.slice(5)),
+          datasets: [
+            { label: t('chartWeightLabel'), data: sorted.map(r => r.weight), borderColor: '#8B5CF6', backgroundColor: '#8B5CF6', tension: 0.3, spanGaps: true },
+            { label: t('chartArmLabel'), data: sorted.map(r => r.arm), borderColor: '#10B981', backgroundColor: '#10B981', tension: 0.3, spanGaps: true }
+          ]
+        },
+        options: getChartOptions()
+      };
+      if (charts.bodyView) charts.bodyView.destroy();
+      charts.bodyView = new Chart(document.getElementById('bodyViewChart').getContext('2d'), JSON.parse(JSON.stringify(config)));
+      if (charts.progBody) charts.progBody.destroy();
+      charts.progBody = new Chart(document.getElementById('progressBodyChart').getContext('2d'), config);
+    }
+    function getChartOptions() {
+      return {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94A3B8', font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: '#64748B', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { beginAtZero: true, ticks: { color: '#64748B', font: { size: 10 }, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      };
+    }
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify({ app: 'RepTrack', version: '1.0.0', workouts: state.workouts, bodyRecords: state.bodyRecords }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `reptrack-backup-${getTodayISO()}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function clearAllDataConfirm() {
+      if (!confirm(t('confirmClearAll'))) return;
+      state.workouts = []; state.bodyRecords = [];
+      persistState(); showToast(t('toastCleared')); refreshAllViews();
+    }
+    function refreshAllViews() { renderDashboard(); renderWorkoutsList(); renderProgress(); renderBodySection(); }
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('bodyDate').value = getTodayISO();
+      document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active'); state.dashPeriod = btn.dataset.period; renderDashboard();
+        });
+      });
+      document.querySelectorAll('#progRangePills .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#progRangePills .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active'); state.progRange = btn.dataset.range; renderProgress();
+        });
+      });
+      applyLanguage();
+    });
+  </script>
+</body>
+</html>
