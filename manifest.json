@@ -1,0 +1,10 @@
+{
+  "name": "RepTrack - Personal Workout Tracker",
+  "short_name": "RepTrack",
+  "description": "اپلیکیشن شخصی ثبت، مدیریت و پیگیری تمرینات ورزشی و پیشرفت بدنی",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B0B10",
+  "theme_color": "#8B5CF6",
+  "orientation": "portrait"
+}
