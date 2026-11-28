@@ -1700,6 +1700,163 @@ if ('serviceWorker' in navigator) {
   });
 })();
 </script>
+  <style id="reptrack-bmi-style">
+  #rt-bmi-box {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    direction: rtl;
+    text-align: right;
+    color: #f8fafc;
+  }
+  .rt-bmi-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .rt-bmi-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .rt-bmi-inp {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.75);
+    color: #f8fafc;
+    font-size: 0.82rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .rt-bmi-result {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .rt-bmi-badge {
+    font-weight: 700;
+    color: var(--vibe-accent-2, #38bdf8);
+  }
+</style>
+
+<script id="reptrack-bmi-script">
+(function () {
+  const WEIGHT_KEY = "rt_bmi_weight_kg";
+  const HEIGHT_KEY = "rt_bmi_height_cm";
+
+  function analyzeBMI(w, hCm) {
+    if (!w || !hCm || w <= 0 || hCm <= 0) {
+      return { bmi: null, status: "در انتظار ورود قد و وزن", tip: "وزن (کیلوگرم) و قد (سانتی‌متر) را وارد کن تا تحلیل BMI نمایش داده شود." };
+    }
+    const hM = hCm / 100;
+    const bmi = Number((w / (hM * hM)).toFixed(1));
+    if (bmi < 18.5) {
+      return {
+        bmi,
+        status: "کم‌وزن",
+        tip: "تمرکز روی مازاد کالری سالم، پروتئین کافی و تمرین مقاومتی منظم برای افزایش وزن اصولی."
+      };
+    }
+    if (bmi < 25) {
+      return {
+        bmi,
+        status: "نرمال",
+        tip: "وضعیت متعادل است؛ با تمرین قدرتی و تغذیه مناسب می‌توانی روی عضله‌سازی یا فرم‌دهی تمرکز کنی."
+      };
+    }
+    if (bmi < 30) {
+      return {
+        bmi,
+        status: "اضافه‌وزن",
+        tip: "ترکیب تمرین مقاومتی، فعالیت هوازی سبک و کسری کالری ملایم به بهبود ترکیب بدنی کمک می‌کند."
+      };
+    }
+    return {
+      bmi,
+      status: "چاقی (نیازمند توجه بیشتر)",
+      tip: "شروع تدریجی با حرکات کم‌فشار روی مفاصل، پیاده‌روی/هوازی و اصلاح رژیم غذایی زیر نظر متخصص بهترین گزینه است."
+    };
+  }
+
+  function updateBMIUI() {
+    const wEl = document.getElementById("rtBmiWeight");
+    const hEl = document.getElementById("rtBmiHeight");
+    const resEl = document.getElementById("rtBmiResult");
+    if (!wEl || !hEl || !resEl) return;
+
+    const w = Number(wEl.value);
+    const h = Number(hEl.value);
+    if (w > 0) localStorage.setItem(WEIGHT_KEY, String(w));
+    if (h > 0) localStorage.setItem(HEIGHT_KEY, String(h));
+
+    const info = analyzeBMI(w, h);
+    if (info.bmi === null) {
+      resEl.innerHTML = `<span class="rt-bmi-badge">${info.status}:</span> ${info.tip}`;
+    } else {
+      resEl.innerHTML = `
+        <div>شاخص BMI شما: <span class="rt-bmi-badge">${info.bmi}</span> — وضعیت: <span class="rt-bmi-badge">${info.status}</span></div>
+        <div style="margin-top:4px;">${info.tip}</div>
+      `;
+    }
+  }
+
+  function mountBMI() {
+    if (document.getElementById("rt-bmi-box")) {
+      updateBMIUI();
+      return;
+    }
+    const anchor = document.getElementById("rt-tools-box") || document.getElementById("rt-preset-box") || document.querySelector("main") || document.body;
+    const box = document.createElement("div");
+    box.id = "rt-bmi-box";
+
+    const savedW = localStorage.getItem(WEIGHT_KEY) || "";
+    const savedH = localStorage.getItem(HEIGHT_KEY) || "";
+
+    box.innerHTML = `
+      <div class="rt-bmi-title">⚖️ تحلیلگر سریع BMI و وضعیت بدنی</div>
+      <div class="rt-bmi-inputs">
+        <input id="rtBmiWeight" class="rt-bmi-inp" type="number" step="0.1" placeholder="وزن (مثلاً 75)" value="${savedW}" />
+        <input id="rtBmiHeight" class="rt-bmi-inp" type="number" step="0.5" placeholder="قد به سانتی‌متر (مثلاً 178)" value="${savedH}" />
+      </div>
+      <div id="rtBmiResult" class="rt-bmi-result"></div>
+    `;
+
+    if (anchor.parentElement && anchor !== document.body) {
+      anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    } else {
+      anchor.prepend(box);
+    }
+
+    box.querySelector("#rtBmiWeight")?.addEventListener("input", updateBMIUI);
+    box.querySelector("#rtBmiHeight")?.addEventListener("input", updateBMIUI);
+    updateBMIUI();
+  }
+
+  const bmiObs = new MutationObserver(() => {
+    clearTimeout(window.__rtBmiTimer);
+    window.__rtBmiTimer = setTimeout(mountBMI, 150);
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    mountBMI();
+    bmiObs.observe(document.body, { childList: true, subtree: true });
+  });
+  window.addEventListener("load", () => {
+    mountBMI();
+    bmiObs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
 
 </body>
 </html>
