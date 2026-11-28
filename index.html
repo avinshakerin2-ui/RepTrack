@@ -1243,6 +1243,463 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => setTimeout(renderVibeBar, 300));
 })();
 </script>
+  <style id="reptrack-presets-style">
+  #rt-preset-box {
+    margin: 10px 0 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    direction: rtl;
+    text-align: right;
+  }
+  .rt-preset-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .rt-preset-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.75);
+    color: #f8fafc;
+    font-size: 0.82rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .rt-preset-cats {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .rt-preset-cats::-webkit-scrollbar {
+    display: none;
+  }
+  .rt-cat-btn {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .rt-cat-btn.active {
+    background: var(--vibe-accent, #8b5cf6);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .rt-preset-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .rt-ex-chip {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .rt-ex-chip:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
+  }
+</style>
+
+<script id="reptrack-presets-script">
+(function () {
+  const EXERCISES = {
+    "همه": [
+      "پرس سینه هالتر", "پرس بالا سینه دمبل", "قفسه سینه دستگاه", "شنا سوئدی",
+      "زیربغل سیم‌کش از جلو", "بارفیکس", "زیربغل هالتر خم", "زیربغل دمبل تک‌خم", "ددلیفت",
+      "اسکوات هالتر", "پرس پا دستگاه", "هاک اسکوات", "جلوپا دستگاه", "پشت‌پا دستگاه", "لانگز دمبل",
+      "سرشانه هالتر", "سرشانه دمبل", "نشر جانب دمبل", "نشر خم دمبل", "کول هالتر",
+      "جلو بازو هالتر", "جلو بازو دمبل تناوبی", "جلو بازو چکشی", "پشت بازو سیم‌کش", "پشت بازو دیپ", "پشت بازو هالتر خوابیده",
+      "کرانچ شکم", "پلانک", "زیرشکم خلبانی"
+    ],
+    "سینه": ["پرس سینه هالتر", "پرس بالا سینه دمبل", "پرس سینه دمبل", "قفسه سینه دستگاه", "کراس‌اور سینه", "شنا سوئدی"],
+    "پشت": ["زیربغل سیم‌کش از جلو", "بارفیکس", "زیربغل هالتر خم", "زیربغل دمبل تک‌خم", "ددلیفت", "تی‌بار (T-Bar)"],
+    "پا": ["اسکوات هالتر", "پرس پا دستگاه", "هاک اسکوات", "جلوپا دستگاه", "پشت‌پا دستگاه", "ددلیفت رومانیایی", "لانگز دمبل", "ساق پا ایستاده"],
+    "سرشانه": ["سرشانه هالتر", "سرشانه دمبل", "نشر جانب دمبل", "نشر جانب سیم‌کش", "نشر خم دمبل", "کول هالتر"],
+    "بازو": ["جلو بازو هالتر", "جلو بازو دمبل تناوبی", "جلو بازو چکشی", "جلو بازو لاری", "پشت بازو سیم‌کش", "پشت بازو دیپ", "پشت بازو هالتر خوابیده"],
+    "شکم": ["کرانچ شکم", "پلانک", "زیرشکم خلبانی", "کرانچ سیم‌کش"]
+  };
+
+  let activeCat = "همه";
+  let searchTerm = "";
+  let targetInput = null;
+
+  function findExerciseInput() {
+    const inputs = Array.from(document.querySelectorAll('input[type="text"], input:not([type])'));
+    return inputs.find((inp) => {
+      if (inp.id === "rtPresetSearch") return false;
+      const ph = (inp.placeholder || "").toLowerCase();
+      const lbl = (inp.getAttribute("aria-label") || "").toLowerCase();
+      return (
+        ph.includes("حرکت") || ph.includes("تمرین") || ph.includes("نام") ||
+        ph.includes("exercise") || ph.includes("workout") || ph.includes("name") ||
+        lbl.includes("حرکت") || lbl.includes("تمرین") || lbl.includes("exercise")
+      );
+    }) || inputs[0] || null;
+  }
+
+  function setInputValue(input, value) {
+    if (!input) return;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+    if (setter) {
+      setter.call(input, value);
+    } else {
+      input.value = value;
+    }
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.focus();
+  }
+
+  function renderChips(box) {
+    const listEl = box.querySelector(".rt-preset-list");
+    if (!listEl) return;
+    const base = EXERCISES[activeCat] || EXERCISES["همه"];
+    const q = searchTerm.trim().toLowerCase();
+    const filtered = q ? EXERCISES["همه"].filter((x) => x.toLowerCase().includes(q)) : base;
+
+    listEl.innerHTML = filtered.length
+      ? filtered.map((name) => `<button type="button" class="rt-ex-chip" data-ex="${name}">${name}</button>`).join("")
+      : `<span style="font-size:0.78rem;color:#94a3b8;">حرکتی با این عبارت پیدا نشد؛ می‌تونی خودت دستی بنویسی.</span>`;
+
+    listEl.querySelectorAll(".rt-ex-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = targetInput || findExerciseInput();
+        setInputValue(inp, btn.dataset.ex);
+      });
+    });
+  }
+
+  function mountPresets() {
+    const inp = findExerciseInput();
+    if (!inp) {
+      document.getElementById("rt-preset-box")?.remove();
+      return;
+    }
+    targetInput = inp;
+    if (document.getElementById("rt-preset-box")) return;
+
+    const box = document.createElement("div");
+    box.id = "rt-preset-box";
+
+    const cats = Object.keys(EXERCISES);
+    box.innerHTML = `
+      <div class="rt-preset-head">
+        <span>🏋️ انتخاب سریع حرکت معروف</span>
+        <span style="font-size:0.72rem;color:#94a3b8;font-weight:400;">یا دستی تایپ کن</span>
+      </div>
+      <input id="rtPresetSearch" class="rt-preset-search" type="text" placeholder="جستجو در حرکات (مثلاً پرس، اسکوات، زیربغل)..." />
+      <div class="rt-preset-cats">
+        ${cats.map((c) => `<button type="button" class="rt-cat-btn ${c === activeCat ? "active" : ""}" data-cat="${c}">${c}</button>`).join("")}
+      </div>
+      <div class="rt-preset-list"></div>
+    `;
+
+    inp.parentElement?.insertBefore(box, inp.nextSibling);
+
+    box.querySelector("#rtPresetSearch")?.addEventListener("input", (e) => {
+      searchTerm = e.target.value || "";
+      renderChips(box);
+    });
+
+    box.querySelectorAll(".rt-cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCat = btn.dataset.cat;
+        searchTerm = "";
+        const sInp = box.querySelector("#rtPresetSearch");
+        if (sInp) sInp.value = "";
+        box.querySelectorAll(".rt-cat-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === activeCat));
+        renderChips(box);
+      });
+    });
+
+    renderChips(box);
+  }
+
+  const observer = new MutationObserver(() => {
+    clearTimeout(window.__rtPresetTimer);
+    window.__rtPresetTimer = setTimeout(mountPresets, 120);
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    mountPresets();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  window.addEventListener("load", () => {
+    mountPresets();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
+<style id="reptrack-tools-style">
+  #rt-tools-box {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    direction: rtl;
+    text-align: right;
+    color: #f8fafc;
+  }
+  .rt-tools-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 540px) {
+    .rt-tools-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rt-tool-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .rt-tool-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #e2e8f0;
+  }
+  .rt-timer-display {
+    font-size: 1.35rem;
+    font-weight: 800;
+    text-align: center;
+    margin: 4px 0 8px;
+    letter-spacing: 1px;
+    color: var(--vibe-accent, #8b5cf6);
+  }
+  .rt-mini-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .rt-mini-btn {
+    padding: 5px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .rt-mini-btn.primary {
+    background: var(--vibe-accent, #8b5cf6);
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .rt-vol-line {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    line-height: 1.6;
+  }
+  .rt-vol-highlight {
+    color: var(--vibe-accent-2, #38bdf8);
+    font-weight: 700;
+  }
+</style>
+
+<script id="reptrack-tools-script">
+(function () {
+  let remainingSec = 90;
+  let intervalId = null;
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.15;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => {
+        osc.stop();
+        ctx.close();
+      }, 450);
+    } catch (_) {}
+  }
+
+  function updateTimerUI() {
+    const disp = document.getElementById("rtTimerDisp");
+    if (disp) disp.textContent = formatTime(remainingSec);
+  }
+
+  function startTimer(sec) {
+    if (typeof sec === "number") remainingSec = sec;
+    clearInterval(intervalId);
+    updateTimerUI();
+    intervalId = setInterval(() => {
+      if (remainingSec > 0) {
+        remainingSec -= 1;
+        updateTimerUI();
+      } else {
+        clearInterval(intervalId);
+        intervalId = null;
+        playBeep();
+        const disp = document.getElementById("rtTimerDisp");
+        if (disp) disp.textContent = "وقت حرکته! 🔥";
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(intervalId);
+    intervalId = null;
+  }
+
+  function findNumericInputs() {
+    const nums = Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
+      .filter((el) => !el.closest("#rt-tools-box") && !el.closest("#rt-preset-box"));
+    return nums;
+  }
+
+  function getSavedPR(exerciseName) {
+    if (!exerciseName) return null;
+    try {
+      const raw = localStorage.getItem("reptrack_state_v1") || localStorage.getItem("reptrack_data");
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      const workouts = Array.isArray(data?.workouts) ? data.workouts : [];
+      let bestWeight = 0;
+      workouts.forEach((w) => {
+        const items = Array.isArray(w.exercises) ? w.exercises : Array.isArray(w.items) ? w.items : [];
+        items.forEach((it) => {
+          const n = (it.name || it.exercise || "").trim();
+          const wt = Number(it.weight || it.kg || 0);
+          if (n && n === exerciseName.trim() && wt > bestWeight) {
+            bestWeight = wt;
+          }
+        });
+      });
+      return bestWeight > 0 ? bestWeight : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function refreshVolumeCard() {
+    const volEl = document.getElementById("rtVolInfo");
+    if (!volEl) return;
+    const nums = findNumericInputs().map((i) => Number(i.value || 0));
+    const positive = nums.filter((v) => v > 0);
+    const totalCalc = positive.length >= 2 ? positive.reduce((a, b) => a * b, 1) : positive.reduce((a, b) => a + b, 0);
+
+    const textInputs = Array.from(document.querySelectorAll('input[type="text"], input:not([type])'))
+      .filter((el) => el.id !== "rtPresetSearch" && !el.closest("#rt-tools-box") && !el.closest("#rt-preset-box"));
+    const exName = (textInputs[0]?.value || "").trim();
+    const pr = getSavedPR(exName);
+
+    volEl.innerHTML = `
+      <div>حجم تخمینی: <span class="rt-vol-highlight">${totalCalc ? totalCalc.toLocaleString() : "0"}</span></div>
+      <div>رکورد ثبت‌شده حرکت: <span class="rt-vol-highlight">${pr ? pr + " کیلو" : "هنوز ثبت نشده"}</span></div>
+    `;
+  }
+
+  function mountTools() {
+    if (document.getElementById("rt-tools-box")) {
+      refreshVolumeCard();
+      return;
+    }
+    const anchor = document.getElementById("rt-preset-box") || document.querySelector("main") || document.body;
+    const box = document.createElement("div");
+    box.id = "rt-tools-box";
+    box.innerHTML = `
+      <div class="rt-tools-grid">
+        <div class="rt-tool-card">
+          <div class="rt-tool-title">⏱️ تایمر استراحت بین ست</div>
+          <div id="rtTimerDisp" class="rt-timer-display">${formatTime(remainingSec)}</div>
+          <div class="rt-mini-row">
+            <button type="button" class="rt-mini-btn" data-sec="60">60s</button>
+            <button type="button" class="rt-mini-btn" data-sec="90">90s</button>
+            <button type="button" class="rt-mini-btn" data-sec="120">120s</button>
+            <button type="button" class="rt-mini-btn primary" id="rtStartBtn">شروع</button>
+            <button type="button" class="rt-mini-btn" id="rtStopBtn">توقف</button>
+          </div>
+        </div>
+        <div class="rt-tool-card">
+          <div class="rt-tool-title">📊 حجم سریع و رکورد (PR)</div>
+          <div id="rtVolInfo" class="rt-vol-line">
+            <div>حجم تخمینی: <span class="rt-vol-highlight">0</span></div>
+            <div>رکورد ثبت‌شده حرکت: <span class="rt-vol-highlight">هنوز ثبت نشده</span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (anchor.id === "rt-preset-box" && anchor.parentElement) {
+      anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    } else {
+      anchor.prepend(box);
+    }
+
+    box.querySelectorAll("[data-sec]").forEach((btn) => {
+      btn.addEventListener("click", () => startTimer(Number(btn.dataset.sec)));
+    });
+    box.querySelector("#rtStartBtn")?.addEventListener("click", () => startTimer());
+    box.querySelector("#rtStopBtn")?.addEventListener("click", () => stopTimer());
+
+    refreshVolumeCard();
+  }
+
+  const obs = new MutationObserver(() => {
+    clearTimeout(window.__rtToolsTimer);
+    window.__rtToolsTimer = setTimeout(mountTools, 150);
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    mountTools();
+    obs.observe(document.body, { childList: true, subtree: true });
+    document.body.addEventListener("input", refreshVolumeCard, true);
+  });
+  window.addEventListener("load", () => {
+    mountTools();
+    obs.observe(document.body, { childList: true, subtree: true });
+    document.body.addEventListener("input", refreshVolumeCard, true);
+  });
+})();
+</script>
 
 </body>
 </html>
