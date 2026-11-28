@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.avinshakerin2_ui.twa",
+        "sha256_cert_fingerprints": ["86:8C:06:1C:2F:25:45:CE:5A:BB:B5:5D:77:C3:76:6F:31:8A:62:C3:FE:9C:67:28:31:E7:92:29:45:29:32:8B"]
+      }
+    }]
