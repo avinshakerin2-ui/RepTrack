@@ -3,8 +3,16 @@
   "short_name": "RepTrack",
   "description": "اپلیکیشن شخصی ثبت، مدیریت و پیگیری تمرینات ورزشی و پیشرفت بدنی",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0B0B10",
   "theme_color": "#8B5CF6",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2936/2936886.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
